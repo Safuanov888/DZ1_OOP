@@ -86,17 +86,20 @@ class Equipment(ABC):
 
     @abstractmethod
     def specifications(self) -> str:
-        raise NotImplementedError
+        """Возвращает тех. характеристики оборудования"""
+        pass
 
     def details(self) -> str:
         # TODO: общее описание; метод может быть расширен миксинами через super().
-        raise NotImplementedError
+        return f'Название оборудования: {self.name}'
 
     def mark_rented(self) -> None:
-        raise NotImplementedError
+        if not self._is_available:
+            raise ValueError('Оборудование уже выдано')
+        self._is_available = False
 
     def mark_returned(self) -> None:
-        raise NotImplementedError
+        self._is_available = True
 
 
 class WarrantyMixin:

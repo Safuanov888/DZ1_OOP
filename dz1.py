@@ -94,32 +94,38 @@ class Equipment(ABC):
         return f'Название оборудования: {self.name}'
 
     def mark_rented(self) -> None:
-        if not self._is_available:
+        if not self.is_available:
             raise ValueError('Оборудование уже выдано')
         self._is_available = False
 
     def mark_returned(self) -> None:
+        if self.is_available:
+            raise ValueError('Оборужование и так свободно')
         self._is_available = True
 
 
 class WarrantyMixin:
     def __init__(self, *, warranty_months: int, **kwargs: Any) -> None:
         # TODO: сохранить гарантию и передать оставшиеся аргументы через super().
-        raise NotImplementedError
+        super().__init__(**kwargs)
+        self.warranty_months = warranty_months
 
     def details(self) -> str:
         # TODO: расширить результат super().details().
-        raise NotImplementedError
+        res = super().details()
+        return res + '\n' + f'Месяцев гарантии: {self.warranty_months}'
 
 
 class InventoryTagMixin:
     def __init__(self, *, inventory_tag: str, **kwargs: Any) -> None:
         # TODO: сохранить инвентарный номер и передать оставшиеся аргументы через super().
-        raise NotImplementedError
+        self.inventory_tag = inventory_tag
+        super().__init__(**kwargs)
 
     def details(self) -> str:
         # TODO: расширить результат super().details().
-        raise NotImplementedError
+        res = super().details()
+        return res + '\n' + f'Инвентарный номер: {self.inventory_tag}'
 
 
 E = TypeVar("E", bound=type[Equipment])
@@ -127,31 +133,42 @@ E = TypeVar("E", bound=type[Equipment])
 
 def register_equipment(kind: str) -> Callable[[E], E]:
     # TODO: реализовать декоратор класса, который сохраняет класс в EQUIPMENT_TYPES.
-    raise NotImplementedError
+    def wrapper(cls: E) -> E:
+        if cls in EQUIPMENT_TYPES:
+            raise ValueError('Оборудование уже зарегистрировано')
+        EQUIPMENT_TYPES[kind] = cls
+        return cls
+    return wrapper
 
 
 @register_equipment("camera")
 class Camera(WarrantyMixin, InventoryTagMixin, Equipment):
     def __init__(self, *, sensor: str, **kwargs: Any) -> None:
         # TODO: сохранить sensor и вызвать super().__init__(**kwargs).
-        raise NotImplementedError
+        self.sensor = sensor
+        super().__init__(**kwargs)
 
     def specifications(self) -> str:
-        raise NotImplementedError
+        return f'У камеры есть {self.sensor}'
 
 
 @register_equipment("laptop")
 class Laptop(InventoryTagMixin, Equipment):
     def __init__(self, *, model: str, **kwargs: Any) -> None:
-        raise NotImplementedError
+        self.model = model
+        super().__init__(**kwargs)
 
     def specifications(self) -> str:
-        raise NotImplementedError
+        return f'Модель ноутбука: {self.model}'
 
 
 def create_equipment(kind: str, **kwargs: Any) -> Equipment:
     # TODO: найти класс в реестре и создать экземпляр; неизвестный kind -> ValueError.
-    raise NotImplementedError
+    if kind not in EQUIPMENT_TYPES:
+        raise ValueError('Такого оборудования нет')
+    cls = EQUIPMENT_TYPES[kind]
+    cls_obj = cls(**kwargs)
+    return cls_obj
 
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -160,7 +177,11 @@ F = TypeVar("F", bound=Callable[..., Any])
 def log_operation(func: F) -> F:
     # TODO: написать декоратор метода; используй @wraps(func), записывай имя операции
     # в self._operation_log и возвращай результат исходной функции.
-    raise NotImplementedError
+    @wraps(func)
+    def wrapper(self, *args: Any, **kwargs: Any) -> Any:
+        self._operation_log.append(func.__name__)
+        return func(self, *args, **kwargs)
+    return wrapper
 
 
 @dataclass(frozen=True)
@@ -171,6 +192,8 @@ class Customer:
 
     def __post_init__(self) -> None:
         # TODO: обязательные поля не должны быть пустыми.
+        if not self.customer_id.strip() or not self.name.strip() or not self.email.strip():
+            raise ValueError('Строки не должны быть пустыми!')
         pass
 
 

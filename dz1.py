@@ -201,65 +201,121 @@ class Rental:
     def __init__(self, rental_id: str, customer: Customer, equipment: Equipment,
                  start_date: date, planned_return_date: date) -> None:
         # TODO: проверить даты; сохранить данные и состояние возврата.
-        raise NotImplementedError
+        if planned_return_date < start_date:
+            raise ValueError('Плановая или фактическая дата не может быть раньше даты начала')
+        if rental_id.strip() == '':
+            raise ValueError('Строки не должны быть пустыми')
+        if not isinstance(customer, Customer) or not isinstance(equipment, Equipment):
+            raise ValueError('Объект не относится к своему классу')
+        
+        self._rental_id = rental_id
+        self._customer = customer
+        self._equipment = equipment
+        self._start_date = start_date
+        self._planned_return_date = planned_return_date
+
+        self._is_closed = False
+        self._returned_on: date | None = None
+
+    @property
+    def returned_on(self) -> date | None:
+        return self._returned_on
 
     @property
     def rental_id(self) -> str:
-        raise NotImplementedError
+        return self._rental_id
 
     @property
     def customer(self) -> Customer:
-        raise NotImplementedError
+        return self._customer
 
     @property
     def equipment(self) -> Equipment:
-        raise NotImplementedError
+        return self._equipment
 
     @property
     def is_closed(self) -> bool:
-        raise NotImplementedError
+        return self._is_closed
 
     @property
     def rental_days(self) -> int:
-        raise NotImplementedError
+        end_date = self._planned_return_date or self._returned_on
+        return max(1, (end_date - self._start_date).days)
 
     @property
     def total_cost(self) -> Money:
-        raise NotImplementedError
+        return self.equipment.daily_rate * self.rental_days
 
     def close(self, returned_on: date) -> None:
-        raise NotImplementedError
+        if self._is_closed:
+            raise ValueError('Оборудование ещё в прокате')
+        if returned_on < self._start_date:
+            raise ValueError('Дата возврата раньше даты начала')
+        self._is_closed = True
+        self._returned_on = returned_on
 
 
 class RentalService:
     def __init__(self) -> None:
         # TODO: создать словари клиентов, оборудования, прокатов и журнал операций.
-        raise NotImplementedError
+        self.clients_dict: dict[str, Customer] = {}
+        self.equipment_dict: dict[str, Equipment] = {}
+        self.rental_dict: dict[str, Rental] = {}
+        self._operation_log: list[str] = []
 
     @property
     def operation_log(self) -> tuple[str, ...]:
-        raise NotImplementedError
+        return tuple(self._operation_log)
 
     def register_customer(self, customer: Customer) -> None:
-        raise NotImplementedError
+        if customer.customer_id in self.clients_dict:
+            raise ValueError('Клиент уже зарегистрирован')
+        self.clients_dict[customer.customer_id] = customer
 
     def add_equipment(self, equipment: Equipment) -> None:
-        raise NotImplementedError
+        if equipment.equipment_id in self.equipment_dict:
+            raise ValueError('Оборудование уже зарегистрировано')
+        self.equipment_dict[equipment.equipment_id] = equipment
 
     @log_operation
     def create_rental(self, rental_id: str, customer_id: str, equipment_id: str,
                       start_date: date, planned_return_date: date) -> Rental:
-        raise NotImplementedError
+        if rental_id in self.rental_dict:
+            raise ValueError('Прокат уже зарегистрирован')
+        if customer_id not in self.clients_dict:
+            raise ValueError('Клиент не зарегистрирован')
+        if equipment_id not in self.equipment_dict:
+            raise ValueError('Оборудование не зарегистрировано')
+        if not self.equipment_dict[equipment_id].is_available:
+            raise ValueError('Оборудование недоступно')
+        
+        rental_obj = Rental(
+            rental_id,
+            self.clients_dict[customer_id],
+            self.equipment_dict[equipment_id],
+            start_date, 
+            planned_return_date
+        )
+        self.rental_dict[rental_id] = rental_obj
+        self.equipment_dict[equipment_id].mark_rented()
+        return rental_obj
 
     @log_operation
     def return_rental(self, rental_id: str, returned_on: date) -> Rental:
-        raise NotImplementedError
+        rental = self.get_rental(rental_id)
+        rental.close(returned_on)
+        rental.equipment.mark_returned()
+        return rental
 
     def get_rental(self, rental_id: str) -> Rental:
-        raise NotImplementedError
+        return self.rental_dict[rental_id]
 
     def customer_rentals(self, customer_id: str) -> tuple[Rental, ...]:
-        raise NotImplementedError
+        rentals = []
+        for i in self.rental_dict:
+            if self.rental_dict[i].customer.customer_id == customer_id:
+                rentals.append(self.rental_dict[i])
+        return tuple(rentals)
 
 
 if __name__ == "__main__":

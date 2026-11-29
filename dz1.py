@@ -380,3 +380,4 @@ if __name__ == "__main__":
         "R-001", "C-001", "EQ-001", date(2026, 11, 20), date(2026, 11, 23)
     )
     print(camera.details(), rental.total_cost)
+    print(Camera.__mro__)

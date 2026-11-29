@@ -1,6 +1,7 @@
 """Стартовый код ДЗ1. Заполняйте TODO, сохраняя публичные интерфейсы.
 Подсказка: сначала реализуйте Money и Equipment, затем наследников и сервис.
 """
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -19,18 +20,22 @@ class Money:
     def __post_init__(self) -> None:
         # TODO: проверить тип amount и код валюты.
         if not isinstance(self.currency, str):
-            raise ValueError('Валюта должна быть строкой')
+            raise ValueError("Валюта должна быть строкой")
         if type(self.amount) != Decimal:
-            raise ValueError('Некорректный тип у переменной amount')
-        if len(self.currency) != 3 or not self.currency.isalpha() or not self.currency.isupper():
-            raise ValueError('Некорректный код валюты')
+            raise ValueError("Некорректный тип у переменной amount")
+        if (
+            len(self.currency) != 3
+            or not self.currency.isalpha()
+            or not self.currency.isupper()
+        ):
+            raise ValueError("Некорректный код валюты")
 
     def __add__(self, other: object) -> Money:
         # TODO: сложить две суммы одной валюты; для неподдерживаемого типа вернуть NotImplemented.
         if not isinstance(other, Money):
             return NotImplemented
         if self.currency != other.currency:
-            raise ValueError('Нельзя складывать деньги в разных валютах')
+            raise ValueError("Нельзя складывать деньги в разных валютах")
         return Money(self.amount + other.amount, self.currency)
 
     def __mul__(self, multiplier: object) -> Money:
@@ -38,14 +43,14 @@ class Money:
         if type(multiplier) != int:
             return NotImplemented
         if multiplier < 0:
-            raise ValueError('Умножение на некорректное число')
+            raise ValueError("Умножение на некорректное число")
         return Money(self.amount * multiplier, self.currency)
 
     __rmul__ = __mul__
 
     def __str__(self) -> str:
         # TODO: вернуть, например, "25.00 EUR".
-        return f'{self.amount:.2f} {self.currency}'
+        return f"{self.amount:.2f} {self.currency}"
 
 
 EQUIPMENT_TYPES: dict[str, type[Equipment]] = {}
@@ -62,13 +67,12 @@ class Equipment(ABC):
             raise ValueError("daily_rate должен иметь тип Money")
         if daily_rate.amount <= 0:
             raise ValueError("daily_rate должен быть положительным")
-        
+
         self._equipment_id = equipment_id.strip()
         self._name = name.strip()
         self._daily_rate = daily_rate
 
         self._is_available = True
-
 
     @property
     def equipment_id(self) -> str:
@@ -93,16 +97,16 @@ class Equipment(ABC):
 
     def details(self) -> str:
         # TODO: общее описание; метод может быть расширен миксинами через super().
-        return f'Название оборудования: {self.name}\n'
+        return f"Название оборудования: {self.name}\n"
 
     def mark_rented(self) -> None:
         if not self.is_available:
-            raise ValueError('Оборудование уже выдано')
+            raise ValueError("Оборудование уже выдано")
         self._is_available = False
 
     def mark_returned(self) -> None:
         if self.is_available:
-            raise ValueError('Оборужование и так свободно')
+            raise ValueError("Оборужование и так свободно")
         self._is_available = True
 
 
@@ -110,28 +114,28 @@ class WarrantyMixin:
     def __init__(self, *, warranty_months: int, **kwargs: Any) -> None:
         # TODO: сохранить гарантию и передать оставшиеся аргументы через super().
         if warranty_months < 0:
-            raise ValueError('Число гарантийных месяцев должно быть положительным')
+            raise ValueError("Число гарантийных месяцев должно быть положительным")
         super().__init__(**kwargs)
         self.warranty_months = warranty_months
 
     def details(self) -> str:
         # TODO: расширить результат super().details().
         res = super().details()
-        return res + f'Месяцев гарантии: {self.warranty_months}\n'
+        return res + f"Месяцев гарантии: {self.warranty_months}\n"
 
 
 class InventoryTagMixin:
     def __init__(self, *, inventory_tag: str, **kwargs: Any) -> None:
         # TODO: сохранить инвентарный номер и передать оставшиеся аргументы через super().
-        if inventory_tag.strip() == '':
-            raise ValueError('Инвентарный номер не должен быть пустой строкой')
+        if inventory_tag.strip() == "":
+            raise ValueError("Инвентарный номер не должен быть пустой строкой")
         self.inventory_tag = inventory_tag
         super().__init__(**kwargs)
 
     def details(self) -> str:
         # TODO: расширить результат super().details().
         res = super().details()
-        return res + f'Инвентарный номер: {self.inventory_tag}\n'
+        return res + f"Инвентарный номер: {self.inventory_tag}\n"
 
 
 E = TypeVar("E", bound=type[Equipment])
@@ -141,9 +145,10 @@ def register_equipment(kind: str) -> Callable[[E], E]:
     # TODO: реализовать декоратор класса, который сохраняет класс в EQUIPMENT_TYPES.
     def wrapper(cls: E) -> E:
         if kind in EQUIPMENT_TYPES:
-            raise ValueError('Оборудование уже зарегистрировано')
+            raise ValueError("Оборудование уже зарегистрировано")
         EQUIPMENT_TYPES[kind] = cls
         return cls
+
     return wrapper
 
 
@@ -151,31 +156,31 @@ def register_equipment(kind: str) -> Callable[[E], E]:
 class Camera(WarrantyMixin, InventoryTagMixin, Equipment):
     def __init__(self, *, sensor: str, **kwargs: Any) -> None:
         # TODO: сохранить sensor и вызвать super().__init__(**kwargs).
-        if sensor.strip() == '':
-            raise ValueError('sensor не должен быть пустой строкой')
+        if sensor.strip() == "":
+            raise ValueError("sensor не должен быть пустой строкой")
         self.sensor = sensor
         super().__init__(**kwargs)
 
     def specifications(self) -> str:
-        return f'У камеры есть {self.sensor}'
+        return f"У камеры есть {self.sensor}"
 
 
 @register_equipment("laptop")
 class Laptop(InventoryTagMixin, Equipment):
     def __init__(self, *, model: str, **kwargs: Any) -> None:
-        if model.strip() == '':
-            raise ValueError('model не должен быть пустой строкой')
+        if model.strip() == "":
+            raise ValueError("model не должен быть пустой строкой")
         self.model = model
         super().__init__(**kwargs)
 
     def specifications(self) -> str:
-        return f'Модель ноутбука: {self.model}'
+        return f"Модель ноутбука: {self.model}"
 
 
 def create_equipment(kind: str, **kwargs: Any) -> Equipment:
     # TODO: найти класс в реестре и создать экземпляр; неизвестный kind -> ValueError.
     if kind not in EQUIPMENT_TYPES:
-        raise ValueError('Такого оборудования нет')
+        raise ValueError("Такого оборудования нет")
     cls = EQUIPMENT_TYPES[kind]
     cls_obj = cls(**kwargs)
     return cls_obj
@@ -191,6 +196,7 @@ def log_operation(func: F) -> F:
     def wrapper(self, *args: Any, **kwargs: Any) -> Any:
         self._operation_log.append(func.__name__)
         return func(self, *args, **kwargs)
+
     return wrapper
 
 
@@ -202,27 +208,44 @@ class Customer:
 
     def __post_init__(self) -> None:
         # TODO: обязательные поля не должны быть пустыми.
-        if not isinstance(self.customer_id, str) or not isinstance(self.name, str) or not isinstance(self.email, str):
-            raise ValueError('Не соответствует типу строк')
-        if not self.customer_id.strip() or not self.name.strip() or not self.email.strip():
-            raise ValueError('Строки не должны быть пустыми!')
+        if (
+            not isinstance(self.customer_id, str)
+            or not isinstance(self.name, str)
+            or not isinstance(self.email, str)
+        ):
+            raise ValueError("Не соответствует типу строк")
+        if (
+            not self.customer_id.strip()
+            or not self.name.strip()
+            or not self.email.strip()
+        ):
+            raise ValueError("Строки не должны быть пустыми!")
         pass
 
 
 class Rental:
-    def __init__(self, rental_id: str, customer: Customer, equipment: Equipment,
-                 start_date: date, planned_return_date: date) -> None:
+    def __init__(
+        self,
+        rental_id: str,
+        customer: Customer,
+        equipment: Equipment,
+        start_date: date,
+        planned_return_date: date,
+    ) -> None:
         # TODO: проверить даты; сохранить данные и состояние возврата.
-        if not isinstance(start_date, date) or not isinstance(planned_return_date, date):
-            raise ValueError('Даты не соответствуют своему типу')
+        if not isinstance(start_date, date) or not isinstance(
+            planned_return_date, date
+        ):
+            raise ValueError("Даты не соответствуют своему типу")
         if not isinstance(customer, Customer) or not isinstance(equipment, Equipment):
-            raise ValueError('Объект не относится к своему классу')
+            raise ValueError("Объект не относится к своему классу")
         if planned_return_date < start_date:
-            raise ValueError('Плановая или фактическая дата не может быть раньше даты начала')
-        if rental_id.strip() == '':
-            raise ValueError('Строка не должна быть пустой')
-        
-        
+            raise ValueError(
+                "Плановая или фактическая дата не может быть раньше даты начала"
+            )
+        if rental_id.strip() == "":
+            raise ValueError("Строка не должна быть пустой")
+
         self._rental_id = rental_id
         self._customer = customer
         self._equipment = equipment
@@ -263,9 +286,9 @@ class Rental:
 
     def close(self, returned_on: date) -> None:
         if self._is_closed:
-            raise ValueError('Прокат уже закрыт')
+            raise ValueError("Прокат уже закрыт")
         if returned_on < self._start_date:
-            raise ValueError('Дата возврата раньше даты начала')
+            raise ValueError("Дата возврата раньше даты начала")
         self._is_closed = True
         self._returned_on = returned_on
 
@@ -284,32 +307,38 @@ class RentalService:
 
     def register_customer(self, customer: Customer) -> None:
         if customer.customer_id in self.clients_dict:
-            raise ValueError('Клиент уже зарегистрирован')
+            raise ValueError("Клиент уже зарегистрирован")
         self.clients_dict[customer.customer_id] = customer
 
     def add_equipment(self, equipment: Equipment) -> None:
         if equipment.equipment_id in self.equipment_dict:
-            raise ValueError('Оборудование уже зарегистрировано')
+            raise ValueError("Оборудование уже зарегистрировано")
         self.equipment_dict[equipment.equipment_id] = equipment
 
     @log_operation
-    def create_rental(self, rental_id: str, customer_id: str, equipment_id: str,
-                      start_date: date, planned_return_date: date) -> Rental:
+    def create_rental(
+        self,
+        rental_id: str,
+        customer_id: str,
+        equipment_id: str,
+        start_date: date,
+        planned_return_date: date,
+    ) -> Rental:
         if rental_id in self.rental_dict:
-            raise ValueError('Прокат уже зарегистрирован')
+            raise ValueError("Прокат уже зарегистрирован")
         if customer_id not in self.clients_dict:
-            raise ValueError('Клиент не зарегистрирован')
+            raise ValueError("Клиент не зарегистрирован")
         if equipment_id not in self.equipment_dict:
-            raise ValueError('Оборудование не зарегистрировано')
+            raise ValueError("Оборудование не зарегистрировано")
         if not self.equipment_dict[equipment_id].is_available:
-            raise ValueError('Оборудование недоступно')
-        
+            raise ValueError("Оборудование недоступно")
+
         rental_obj = Rental(
             rental_id,
             self.clients_dict[customer_id],
             self.equipment_dict[equipment_id],
-            start_date, 
-            planned_return_date
+            start_date,
+            planned_return_date,
         )
         self.rental_dict[rental_id] = rental_obj
         self.equipment_dict[equipment_id].mark_rented()
@@ -337,9 +366,13 @@ if __name__ == "__main__":
     service = RentalService()
     customer = Customer("C-001", "Alex Smith", "alex@example.org")
     camera = create_equipment(
-        "camera", equipment_id="EQ-001", name="Mirrorless camera",
-        daily_rate=Money(Decimal("25.00")), sensor="APS-C",
-        warranty_months=24, inventory_tag="INV-001",
+        "camera",
+        equipment_id="EQ-001",
+        name="Mirrorless camera",
+        daily_rate=Money(Decimal("25.00")),
+        sensor="APS-C",
+        warranty_months=24,
+        inventory_tag="INV-001",
     )
     service.register_customer(customer)
     service.add_equipment(camera)

@@ -18,10 +18,12 @@ class Money:
 
     def __post_init__(self) -> None:
         # TODO: проверить тип amount и код валюты.
+        if not isinstance(self.currency, str):
+            raise ValueError('Валюта должна быть строкой')
         if type(self.amount) != Decimal:
             raise ValueError('Некорректный тип у переменной amount')
         if len(self.currency) != 3 or not self.currency.isalpha() or not self.currency.isupper():
-            raise ValueError("Некорректный код валюты")
+            raise ValueError('Некорректный код валюты')
 
     def __add__(self, other: object) -> Money:
         # TODO: сложить две суммы одной валюты; для неподдерживаемого типа вернуть NotImplemented.
@@ -61,8 +63,8 @@ class Equipment(ABC):
         if daily_rate.amount <= 0:
             raise ValueError("daily_rate должен быть положительным")
         
-        self._equipment_id = equipment_id
-        self._name = name
+        self._equipment_id = equipment_id.strip()
+        self._name = name.strip()
         self._daily_rate = daily_rate
 
         self._is_available = True
@@ -91,7 +93,7 @@ class Equipment(ABC):
 
     def details(self) -> str:
         # TODO: общее описание; метод может быть расширен миксинами через super().
-        return f'Название оборудования: {self.name}'
+        return f'Название оборудования: {self.name}\n'
 
     def mark_rented(self) -> None:
         if not self.is_available:
@@ -107,25 +109,29 @@ class Equipment(ABC):
 class WarrantyMixin:
     def __init__(self, *, warranty_months: int, **kwargs: Any) -> None:
         # TODO: сохранить гарантию и передать оставшиеся аргументы через super().
+        if warranty_months < 0:
+            raise ValueError('Число гарантийных месяцев должно быть положительным')
         super().__init__(**kwargs)
         self.warranty_months = warranty_months
 
     def details(self) -> str:
         # TODO: расширить результат super().details().
         res = super().details()
-        return res + '\n' + f'Месяцев гарантии: {self.warranty_months}'
+        return res + f'Месяцев гарантии: {self.warranty_months}\n'
 
 
 class InventoryTagMixin:
     def __init__(self, *, inventory_tag: str, **kwargs: Any) -> None:
         # TODO: сохранить инвентарный номер и передать оставшиеся аргументы через super().
+        if inventory_tag.strip() == '':
+            raise ValueError('Инвентарный номер не должен быть пустой строкой')
         self.inventory_tag = inventory_tag
         super().__init__(**kwargs)
 
     def details(self) -> str:
         # TODO: расширить результат super().details().
         res = super().details()
-        return res + '\n' + f'Инвентарный номер: {self.inventory_tag}'
+        return res + f'Инвентарный номер: {self.inventory_tag}\n'
 
 
 E = TypeVar("E", bound=type[Equipment])
@@ -134,7 +140,7 @@ E = TypeVar("E", bound=type[Equipment])
 def register_equipment(kind: str) -> Callable[[E], E]:
     # TODO: реализовать декоратор класса, который сохраняет класс в EQUIPMENT_TYPES.
     def wrapper(cls: E) -> E:
-        if cls in EQUIPMENT_TYPES:
+        if kind in EQUIPMENT_TYPES:
             raise ValueError('Оборудование уже зарегистрировано')
         EQUIPMENT_TYPES[kind] = cls
         return cls
@@ -145,6 +151,8 @@ def register_equipment(kind: str) -> Callable[[E], E]:
 class Camera(WarrantyMixin, InventoryTagMixin, Equipment):
     def __init__(self, *, sensor: str, **kwargs: Any) -> None:
         # TODO: сохранить sensor и вызвать super().__init__(**kwargs).
+        if sensor.strip() == '':
+            raise ValueError('sensor не должен быть пустой строкой')
         self.sensor = sensor
         super().__init__(**kwargs)
 
@@ -155,6 +163,8 @@ class Camera(WarrantyMixin, InventoryTagMixin, Equipment):
 @register_equipment("laptop")
 class Laptop(InventoryTagMixin, Equipment):
     def __init__(self, *, model: str, **kwargs: Any) -> None:
+        if model.strip() == '':
+            raise ValueError('model не должен быть пустой строкой')
         self.model = model
         super().__init__(**kwargs)
 
@@ -192,6 +202,8 @@ class Customer:
 
     def __post_init__(self) -> None:
         # TODO: обязательные поля не должны быть пустыми.
+        if not isinstance(self.customer_id, str) or not isinstance(self.name, str) or not isinstance(self.email, str):
+            raise ValueError('Не соответствует типу строк')
         if not self.customer_id.strip() or not self.name.strip() or not self.email.strip():
             raise ValueError('Строки не должны быть пустыми!')
         pass
@@ -201,12 +213,15 @@ class Rental:
     def __init__(self, rental_id: str, customer: Customer, equipment: Equipment,
                  start_date: date, planned_return_date: date) -> None:
         # TODO: проверить даты; сохранить данные и состояние возврата.
+        if not isinstance(start_date, date) or not isinstance(planned_return_date, date):
+            raise ValueError('Даты не соответствуют своему типу')
+        if not isinstance(customer, Customer) or not isinstance(equipment, Equipment):
+            raise ValueError('Объект не относится к своему классу')
         if planned_return_date < start_date:
             raise ValueError('Плановая или фактическая дата не может быть раньше даты начала')
         if rental_id.strip() == '':
-            raise ValueError('Строки не должны быть пустыми')
-        if not isinstance(customer, Customer) or not isinstance(equipment, Equipment):
-            raise ValueError('Объект не относится к своему классу')
+            raise ValueError('Строка не должна быть пустой')
+        
         
         self._rental_id = rental_id
         self._customer = customer
@@ -239,7 +254,7 @@ class Rental:
 
     @property
     def rental_days(self) -> int:
-        end_date = self._planned_return_date or self._returned_on
+        end_date = self._returned_on or self._planned_return_date
         return max(1, (end_date - self._start_date).days)
 
     @property
@@ -248,7 +263,7 @@ class Rental:
 
     def close(self, returned_on: date) -> None:
         if self._is_closed:
-            raise ValueError('Оборудование ещё в прокате')
+            raise ValueError('Прокат уже закрыт')
         if returned_on < self._start_date:
             raise ValueError('Дата возврата раньше даты начала')
         self._is_closed = True

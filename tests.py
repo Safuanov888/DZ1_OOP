@@ -47,7 +47,11 @@ class TestMoney(unittest.TestCase):
 class TestEquipment(unittest.TestCase):
     def test_equipment_is_abstract(self):
         with self.assertRaises(TypeError):
-            Equipment()
+            Equipment(
+                equipment_id="EQ-001",
+                name="Test",
+                daily_rate=Money(Decimal("10.00"))
+            )
 
     def test_camera_initially_available(self):
         camera = Camera(

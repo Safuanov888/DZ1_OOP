@@ -97,7 +97,12 @@ class Equipment(ABC):
 
     def details(self) -> str:
         # TODO: общее описание; метод может быть расширен миксинами через super().
-        return f"Название оборудования: {self.name}\n"
+        return (
+            f"ID: {self.equipment_id}, "
+            f"Название: {self.name}, "
+            f"Цена за день: {self.daily_rate}, "
+            f"Характеристики: {self.specifications()}\n"
+        )
 
     def mark_rented(self) -> None:
         if not self.is_available:
@@ -214,6 +219,11 @@ class Customer:
             or not isinstance(self.email, str)
         ):
             raise ValueError("Не соответствует типу строк")
+
+        object.__setattr__(self, "customer_id", self.customer_id.strip())
+        object.__setattr__(self, "name", self.name.strip())
+        object.__setattr__(self, "email", self.email.strip())
+        
         if (
             not self.customer_id.strip()
             or not self.name.strip()
